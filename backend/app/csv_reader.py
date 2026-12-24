@@ -8,13 +8,18 @@ import pandas as pd
 from fault_model.daily import AnalysisError
 
 MAX_ROWS = 500_000
+MAX_COLUMNS = 200
 COLUMN = re.compile(r"^(voltage|current)(?:_([a-z0-9]{1,20}))?$")
 
 
 def read_readings(content: bytes) -> pd.DataFrame:
     """Accept voltage and current, or voltage_1, current_1, voltage_2, current_2 and so on."""
+    # Checked before parsing, because a very wide file can use up all the memory.
+    if any(line.count(b",") >= MAX_COLUMNS for line in io.BytesIO(content)):
+        raise AnalysisError(f"The file has more than {MAX_COLUMNS} columns.")
     try:
-        raw = pd.read_csv(io.BytesIO(content), nrows=MAX_ROWS + 1, encoding="utf-8-sig")
+        # index_col=False keeps columns in place when rows end with an extra comma.
+        raw = pd.read_csv(io.BytesIO(content), nrows=MAX_ROWS + 1, encoding="utf-8-sig", index_col=False)
     except (ValueError, UnicodeDecodeError, pd.errors.ParserError) as error:
         raise AnalysisError("The file is not a readable CSV.") from error
     if len(raw) > MAX_ROWS:

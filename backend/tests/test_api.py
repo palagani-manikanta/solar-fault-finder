@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -62,6 +63,20 @@ def test_password_guessing_is_slowed(client):
     wrong = {"email": "a@example.com", "password": "not the password"}
     statuses = [client.post("/api/auth/login", json=wrong).status_code for _ in range(6)]
     assert statuses == [401] * 5 + [429]
+
+
+def test_guesses_sent_together_are_all_counted(client):
+    wrong = {"email": "a@example.com", "password": "not the password"}
+    with ThreadPoolExecutor(12) as pool:
+        statuses = list(pool.map(lambda _: client.post("/api/auth/login", json=wrong).status_code, range(12)))
+    assert sorted(statuses) == [401] * 5 + [429] * 7
+
+
+def test_broken_characters_in_a_password_are_refused(client):
+    body = '{"email": "a@example.com", "password": "\\ud800 long password"}'
+    response = client.post("/api/auth/login", content=body, headers={"content-type": "application/json"})
+    assert response.status_code == 422
+    assert "long password" not in response.text
 
 
 @pytest.mark.parametrize("path", ["/api/systems", "/api/auth/me"])
@@ -151,6 +166,12 @@ def test_upload_limits(client, monkeypatch):
     monkeypatch.setattr(get_settings(), "max_upload_bytes", 100)
     assert upload(client, system, b"x" * 101).status_code == 413
     assert upload(client, system, b"x" * 20_000).status_code == 413
+
+
+def test_upload_without_a_stated_size_is_refused(client):
+    system = add_system(client)
+    response = client.post(f"/api/systems/{system}/analyses", content=iter([b"x"]))
+    assert response.status_code == 411
 
 
 def test_deleting_a_system_deletes_its_results(client, factory):

@@ -37,7 +37,7 @@ def factory(database):
     with make() as db:
         db.execute(text("TRUNCATE users CASCADE"))
         db.commit()
-    login_limiter.failures.clear()
+    login_limiter.attempts.clear()
     return make
 
 
