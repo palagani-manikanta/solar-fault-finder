@@ -1,6 +1,6 @@
 # Step 3: API, database and background worker
 
-**You can now sign in, add a solar system, upload a CSV and get a verdict for each day.** There is no website yet, so for now you use it through the API page at `/api/docs`.
+**You can now sign in, add a solar system, upload a CSV and get a verdict for each day.** The website comes in [step 4](step-4-website.md). This page uses the API directly, through its own page at `/api/docs`.
 
 ## What happens to an upload
 
@@ -78,7 +78,7 @@ Open <http://localhost:8000/api/docs>, then:
 
 1. `POST /api/auth/register` to create an account. This also signs you in.
 2. `POST /api/systems` to add a system. Copy its `id`.
-3. `POST /api/systems/{system_id}/analyses` with [the example file](../samples/reunion_shade.csv), healthy from `2022-01-25` to `2022-02-07`.
+3. `POST /api/systems/{system_id}/analyses` with [the example file](../web/public/example.csv), healthy from `2022-01-25` to `2022-02-07`.
 4. `GET /api/analyses/{analysis_id}` to see the days.
 
 In the example, all 16 days with staged shade come out as faults, and no other day does.
@@ -96,4 +96,4 @@ python -m fault_model.evaluate_days   # the table above, needs the datasets
 
 ## Next
 
-Step 4 adds the website.
+[Step 4](step-4-website.md) adds the website.
