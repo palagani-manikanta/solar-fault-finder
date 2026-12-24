@@ -1,0 +1,78 @@
+from datetime import date
+
+import pandas as pd
+import pytest
+
+from fault_model.daily import AnalysisError, judge_days
+
+HEALTHY = (date(2026, 1, 1), date(2026, 1, 3))
+
+
+def days(count, unit="inverter", irradiance=800.0, step="15min"):
+    """Full-sun readings from 10:00 to 16:00: 200 V and 5 A."""
+    times = [t for d in range(count) for t in pd.date_range(f"2026-01-0{d + 1} 10:00", f"2026-01-0{d + 1} 15:59", freq=step)]
+    return pd.DataFrame({"time": times, "unit": unit, "voltage": 200.0, "current": 5.0, "irradiance": irradiance})
+
+
+def on(table, day, hours=24):
+    start = pd.Timestamp(day) + pd.Timedelta(hours=10)
+    return table["time"].between(start, start + pd.Timedelta(hours=hours), inclusive="left") & (
+        table["time"].dt.date == pd.Timestamp(day).date()
+    )
+
+
+def test_healthy_day():
+    [verdict] = judge_days(days(4), *HEALTHY)
+    assert (verdict.day, verdict.verdict, verdict.sun_hours, verdict.lost_kwh) == (date(2026, 1, 4), "healthy", 6, 0)
+
+
+def test_fault_day_reports_symptom_and_loss():
+    table = days(4)
+    table.loc[on(table, "2026-01-04"), "current"] = 0.0
+    [verdict] = judge_days(table, *HEALTHY)
+    assert (verdict.verdict, verdict.symptom, verdict.low_share) == ("fault", "no current", 1)
+    assert verdict.lost_kwh == pytest.approx(200 * 5 * 6 / 1000)
+
+
+def test_short_dip_is_cannot_tell():
+    table = days(4)
+    table.loc[on(table, "2026-01-04", hours=1), "current"] = 2.0
+    [verdict] = judge_days(table, *HEALTHY)
+    assert (verdict.verdict, verdict.lost_kwh) == ("cannot tell", 0)
+
+
+def test_dark_day_gets_no_verdict():
+    table = days(4)
+    table.loc[on(table, "2026-01-04"), "irradiance"] = 50.0
+    [verdict] = judge_days(table, *HEALTHY)
+    assert (verdict.verdict, verdict.power_ratio) == ("too little sun", None)
+
+
+def test_faulty_string_is_named():
+    table = pd.concat([days(4, "string 1"), days(4, "string 2")], ignore_index=True)
+    table.loc[on(table, "2026-01-04") & (table["unit"] == "string 2"), "voltage"] = 120.0
+    [verdict] = judge_days(table, *HEALTHY)
+    assert (verdict.verdict, verdict.unit, verdict.symptom) == ("fault", "string 2", "low voltage")
+
+
+def test_loss_does_not_depend_on_how_often_readings_come():
+    losses = []
+    for step in ("1min", "15min", "60min"):
+        table = days(4, step=step)
+        table.loc[on(table, "2026-01-04"), "current"] = 2.5
+        losses.append(judge_days(table, *HEALTHY)[0].lost_kwh)
+    assert losses == pytest.approx([3.0] * 3)
+
+
+@pytest.mark.parametrize(
+    ("table", "reason"),
+    [
+        (days(4).assign(irradiance=100.0), "healthy period has 0 hours"),
+        (days(4).assign(current=0.0), "produced nothing"),
+        (days(4).iloc[:1], "more than one reading"),
+        (days(4, step="2h"), "at most one hour"),
+    ],
+)
+def test_unusable_files_say_why(table, reason):
+    with pytest.raises(AnalysisError, match=reason):
+        judge_days(table, *HEALTHY)
