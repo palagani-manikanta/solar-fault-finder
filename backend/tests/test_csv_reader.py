@@ -17,6 +17,11 @@ def test_two_strings():
     assert table[["unit", "voltage"]].values.tolist() == [["string 1", 200], ["string 2", 210]]
 
 
+def test_extra_comma_at_the_end_does_not_shift_columns():
+    table = read_readings(b"timestamp,voltage,current,irradiance\n2026-01-01 10:00,200,5,800,\n")
+    assert table[["voltage", "current", "irradiance"]].values.tolist() == [[200, 5, 800]]
+
+
 def test_time_zone_is_dropped_so_days_stay_local():
     table = read_readings(b"timestamp,voltage,current,irradiance\n2026-01-01T23:30:00+05:30,1,1,1\n")
     assert str(table["time"].iloc[0]) == "2026-01-01 23:30:00"
@@ -27,6 +32,7 @@ def test_time_zone_is_dropped_so_days_stay_local():
     [
         (b"", "not a readable CSV"),
         (b"\xff\xfe\x00\x01", "not a readable CSV"),
+        (b"timestamp,voltage,current,irradiance\n" + b"," * 200, "more than 200 columns"),
         (b"voltage,current,irradiance\n1,1,1\n", "named timestamp"),
         (b"timestamp,voltage,current\n2026-01-01,1,1\n", "named irradiance"),
         (b"timestamp,irradiance,voltage_1\n2026-01-01,1,1\n", "matching current"),

@@ -1,7 +1,8 @@
 import hashlib
 import secrets
+import threading
 import time
-from collections import defaultdict, deque
+from collections import deque
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -17,13 +18,21 @@ from app.models import LoginSession, User
 
 COOKIE = "session"
 hasher = PasswordHasher()
+# Each password check uses 64 MB of memory, so only a few may run at once.
+password_slots = threading.BoundedSemaphore(4)
 # Checked when the email is unknown, so that both cases take the same time.
 UNKNOWN_USER_HASH = hasher.hash(secrets.token_hex(16))
 
 
+def hash_password(password: str) -> str:
+    with password_slots:
+        return hasher.hash(password)
+
+
 def password_matches(user: User | None, password: str) -> bool:
     try:
-        hasher.verify(user.password_hash if user else UNKNOWN_USER_HASH, password)
+        with password_slots:
+            hasher.verify(user.password_hash if user else UNKNOWN_USER_HASH, password)
     except VerifyMismatchError:
         return False
     return user is not None
@@ -74,23 +83,29 @@ def current_user(
 class LoginLimiter:
     """Slow down password guessing. Kept in memory, so it covers one API process."""
 
-    def __init__(self, tries: int = 5, seconds: int = 300) -> None:
+    def __init__(self, tries: int = 5, seconds: int = 300, max_keys: int = 10_000) -> None:
         self.tries = tries
         self.seconds = seconds
-        self.failures: dict[str, deque[float]] = defaultdict(deque)
+        self.max_keys = max_keys
+        self.attempts: dict[str, deque[float]] = {}
+        self.lock = threading.Lock()
 
-    def check(self, key: str) -> None:
-        recent = self.failures.get(key)
-        while recent and recent[0] < time.monotonic() - self.seconds:
-            recent.popleft()
-        if recent and len(recent) >= self.tries:
-            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many tries. Wait five minutes.")
-
-    def failed(self, key: str) -> None:
-        self.failures[key].append(time.monotonic())
+    def start(self, key: str) -> None:
+        """Count a try before the password is checked, so tries sent together are all counted."""
+        now = time.monotonic()
+        with self.lock:
+            if len(self.attempts) >= self.max_keys:
+                self.attempts = {k: times for k, times in self.attempts.items() if times[-1] > now - self.seconds}
+            recent = self.attempts.setdefault(key, deque())
+            while recent and recent[0] < now - self.seconds:
+                recent.popleft()
+            if len(recent) >= self.tries:
+                raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many tries. Wait five minutes.")
+            recent.append(now)
 
     def succeeded(self, key: str) -> None:
-        self.failures.pop(key, None)
+        with self.lock:
+            self.attempts.pop(key, None)
 
 
 login_limiter = LoginLimiter()

@@ -1,23 +1,54 @@
-"""Check whole-day verdicts on the Reunion roof, the only site with months of dated days."""
+"""Check whole-day verdicts on the Reunion roof, the only site with months of dated days.
+
+The detector is learned from the other two sites, so this roof is unseen by it.
+"""
 
 from datetime import date
 
 import pandas as pd
 
-from data_check.load import load_reunion
-from fault_model.daily import judge_days
+from data_check.load import load_cameroon, load_plant, load_reunion
+from fault_model.daily import FAULT_SHARE, judge_days
+from fault_model.detector import PowerDetector
+from fault_model.prepare import prepare
 
-HEALTHY_FROM, HEALTHY_TO = date(2021, 11, 1), date(2021, 11, 14)
+HEALTHY = (date(2021, 11, 1), date(2021, 11, 14))
+OTHER_HEALTHY = [
+    (date(2021, 11, 15), date(2021, 11, 28)),
+    (date(2021, 12, 1), date(2021, 12, 14)),
+    (date(2022, 1, 25), date(2022, 2, 7)),
+    (date(2022, 3, 2), date(2022, 3, 8)),
+]
+
+
+def judge(readings: pd.DataFrame, healthy: tuple[date, date], detector: PowerDetector) -> pd.DataFrame:
+    verdicts = pd.DataFrame(judge_days(readings, *healthy, detector)).set_index("day")
+    shaded = (readings["label"] == "shade").groupby(readings["time"].dt.date).any()
+    verdicts["true state"] = ["staged shade" if shaded[day] else "no staged fault" for day in verdicts.index]
+    return verdicts
+
+
+def flagged(verdicts: pd.DataFrame, limit: float = FAULT_SHARE) -> dict[str, int]:
+    """Days called a fault if the limit were `limit`."""
+    fault = verdicts["low_share"] >= limit
+    shaded = verdicts["true state"] == "staged shade"
+    return {"shaded days flagged": int((fault & shaded).sum()), "false alarms": int((fault & ~shaded).sum())}
 
 
 def main() -> None:
     minutes = load_reunion()
+    table = prepare(minutes, load_cameroon(), load_plant(per_string=True))
+    detector = PowerDetector.learn(table[table["site"] != "reunion"])
     readings = minutes.assign(time=pd.to_datetime(minutes["minute"]))
-    readings = readings[readings["time"] >= pd.Timestamp(HEALTHY_FROM)]
-    verdicts = pd.DataFrame(judge_days(readings, HEALTHY_FROM, HEALTHY_TO)).set_index("day")
-    shaded = (readings["label"] == "shade").groupby(readings["time"].dt.date).sum()
-    verdicts["true state"] = ["staged shade" if shaded[day] else "no staged fault" for day in verdicts.index]
+    readings = readings[readings["time"] >= pd.Timestamp(HEALTHY[0])]
+
+    verdicts = judge(readings, HEALTHY, detector)
     print(pd.crosstab(verdicts["true state"], verdicts["verdict"]).to_string())
+    print("\nOther limits for a fault")
+    print(pd.DataFrame({limit: flagged(verdicts, limit) for limit in (0.15, 0.2, 0.25, 0.3, 0.4)}).T.to_string())
+    print("\nOther healthy periods")
+    others = {str(start): flagged(judge(readings, (start, end), detector)) for start, end in OTHER_HEALTHY}
+    print(pd.DataFrame(others).T.to_string())
     faults = verdicts[(verdicts["verdict"] == "fault") | (verdicts["true state"] == "staged shade")]
     print("\n" + faults.drop(columns=["unit"]).to_string())
 
