@@ -1,0 +1,5 @@
+# Downloaded datasets are large; run `python -m data_check.download` instead.
+data/
+.venv/
+__pycache__/
+.pytest_cache/
