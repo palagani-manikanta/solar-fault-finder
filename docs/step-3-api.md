@@ -24,14 +24,26 @@ A fault day also reports the symptom, the weaker string and the estimated energy
 
 ### How well it works
 
-We tested it on the Réunion roof, where the dates of the staged shade are known.
+We tested it on the Réunion roof, where the dates of the staged shade are known. For this test the detector learned only from the other two sites.
 
 | Real situation | Fault | Cannot tell | Healthy | Too little sun |
 | --- | --- | --- | --- | --- |
 | 23 days with staged shade | 22 | 1 | 0 | 0 |
-| 108 days without | 1 | 28 | 73 | 6 |
+| 108 days without | 2 | 37 | 63 | 6 |
 
-**Read this as a promising check, not proof.** It is one roof, the only site with enough dated days. The 25% limit was chosen from a few values tried on this same roof, and the detector had learned from it too. The fair, unseen-site scores are in [step 2](step-2-cross-site-detector.md).
+**Read this as a promising check, not proof.** It is one roof, the only site with enough dated days. The 25% limit was chosen on this same roof, and the result depends on it:
+
+| Limit for a fault | Shaded days flagged, of 23 | False alarms, of 108 |
+| --- | --- | --- |
+| 15% | 23 | 16 |
+| 20% | 23 | 7 |
+| **25%** | 22 | 2 |
+| 30% | 19 | 1 |
+| 40% | 16 | 1 |
+
+Moving the healthy period to four other times changed little: 21 or 22 shaded days flagged and 1 false alarm each time.
+
+> **Corrected after a review.** The first version of this test used a detector that had also learned from this roof. It showed 1 false alarm and 28 "cannot tell" days.
 
 ## What we used, and why
 
@@ -51,9 +63,11 @@ We tested it on the Réunion roof, where the dates of the staged shade are known
 
 - Passwords are stored only as argon2 hashes, which cannot be turned back into the password.
 - The sign-in cookie cannot be read by scripts on the page. The database holds only a hash of it.
-- After 5 wrong passwords, sign-in pauses for 5 minutes. This count is kept in memory, so it works for one API program and resets when it restarts.
+- After 5 wrong passwords, sign-in for that email pauses for 5 minutes. This count is kept in memory, so it works for one API program and resets when it restarts.
 - Asking for another person's system gives "not found", so nobody can learn that it exists.
-- Files are limited to 10 MB and 500,000 rows.
+- Files are limited to 10 MB, 500,000 rows and 200 columns, and the size is checked before the file is read.
+
+Before putting it on the public internet, it still needs email checks for new accounts and a limit on uploads per person. A person who keeps entering wrong passwords for your email can also pause your sign-in for 5 minutes at a time.
 
 ## The CSV file
 
@@ -91,7 +105,7 @@ The tests need a database of their own:
 pip install -r requirements.txt -r backend/requirements-dev.txt
 docker run -d --name solar-test-db -p 5433:5432 -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=solar_test postgres:17-alpine
 python -m pytest
-python -m fault_model.evaluate_days   # the table above, needs the datasets
+python -m fault_model.evaluate_days   # the tables above, needs the datasets
 ```
 
 ## Next

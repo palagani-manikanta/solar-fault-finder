@@ -42,7 +42,7 @@ export function Results({ days }: { days: Day[] }) {
       <DayTable days={days} />
       <p className="muted">
         Energy lost is an estimate measured before the inverter, counted on fault days only. On the one real roof where
-        we could check whole days, this method flagged 22 of 23 days with staged shade and raised 1 false alarm in 108
+        we could check whole days, this method flagged 22 of 23 days with staged shade and raised 2 false alarms in 108
         other days.
       </p>
     </>
