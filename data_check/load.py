@@ -1,6 +1,6 @@
 """Read each dataset into one shared table: one row per minute per unit.
 
-Columns: site, unit, episode, voltage, current, irradiance, label.
+Columns: minute, site, unit, episode, voltage, current, irradiance, label.
 A minute is kept only when all its samples carry the same label.
 """
 
@@ -12,6 +12,9 @@ from scipy.io import loadmat
 DATA_DIR = Path("data")
 MEASURES = ["voltage", "current", "irradiance"]
 
+# From June 2022 the Reunion sunlight clock runs 4 hours ahead of the inverter clock.
+# All staged faults end on 19 May 2022, so later data is left out.
+REUNION_LAST_MINUTE = "2022-05-19 23:59"
 REUNION_SHADE_CODES = {1.0, 2.1, 2.2, 2.3, 3.1, 3.2, 4.0}
 PLANT_LABELS = {0: "normal", 1: "short_circuit", 2: "degradation", 3: "open_circuit", 4: "shade"}
 CAMEROON_LABELS = {
@@ -32,23 +35,27 @@ def to_minutes(samples: pd.DataFrame, site: str, unit: str) -> pd.DataFrame:
     table["episode"] = (table["label"] != table["label"].shift()).cumsum()
     table["site"] = site
     table["unit"] = unit
-    return table.reset_index(drop=True)
+    return table.reset_index()
 
 
 def load_reunion() -> pd.DataFrame:
     """Rooftop in La Reunion: inverter 1, with staged shading."""
-    weather = pd.concat(
-        chunk.assign(minute=chunk["time"].str[:16]).groupby("minute")["GTI"].agg(["sum", "count"])
-        for chunk in pd.read_csv(
-            DATA_DIR / "reunion/weather.csv", usecols=["time", "GTI"], chunksize=4_000_000
-        )
-    )
+    parts = []
+    for chunk in pd.read_csv(
+        DATA_DIR / "reunion/weather.csv", usecols=["time", "GTI"], chunksize=4_000_000
+    ):
+        minute = chunk["time"].str[:16]
+        parts.append(chunk["GTI"].groupby(minute).agg(["sum", "count"]))
+        if minute.iloc[-1] > REUNION_LAST_MINUTE:
+            break
+    weather = pd.concat(parts)
     weather = weather.groupby(level=0).sum()
     irradiance = weather["sum"] / weather["count"]
 
     raw = pd.read_csv(
         DATA_DIR / "reunion/inverter_1_with_faults.csv", usecols=["time", "Fault", "Ia", "Va"]
     ).dropna()
+    raw = raw[raw["time"].str[:16] <= REUNION_LAST_MINUTE]
     minute = raw["time"].str[:16]
     samples = pd.DataFrame(
         {
@@ -80,25 +87,36 @@ def load_cameroon() -> pd.DataFrame:
     return pd.concat(panels, ignore_index=True)
 
 
-def load_plant() -> pd.DataFrame:
+def load_plant(per_string: bool = False) -> pd.DataFrame:
     """5 kW plant with two strings and one label for the whole plant.
 
     The files have no timestamps. 1,373,798 samples over 16 days is about one per
     second, so 60 consecutive samples are treated as a minute. The label does not
-    say which string is faulty, so voltage and current are the mean of both.
+    say which string is faulty. By default voltage and current are the mean of both
+    strings; per_string=True returns each string as its own unit instead.
     """
     electrical = loadmat(DATA_DIR / "plant/dataset_elec.mat")
     ambient = loadmat(DATA_DIR / "plant/dataset_amb.mat")
-    samples = pd.DataFrame(
+    strings = {
+        f"string_{n}": (electrical[f"vdc{n}"].ravel(), electrical[f"idc{n}"].ravel()) for n in (1, 2)
+    }
+    if not per_string:
+        (v1, i1), (v2, i2) = strings.values()
+        strings = {"both_strings": ((v1 + v2) / 2, (i1 + i2) / 2)}
+    shared = pd.DataFrame(
         {
             "label": pd.Series(ambient["f_nv"].ravel()).map(PLANT_LABELS),
-            "voltage": (electrical["vdc1"].ravel() + electrical["vdc2"].ravel()) / 2,
-            "current": (electrical["idc1"].ravel() + electrical["idc2"].ravel()) / 2,
             "irradiance": ambient["irr"].ravel(),
         }
     )
-    samples["minute"] = samples.index // 60
-    return to_minutes(samples, "plant", "both_strings")
+    shared["minute"] = shared.index // 60
+    return pd.concat(
+        [
+            to_minutes(shared.assign(voltage=voltage, current=current), "plant", unit)
+            for unit, (voltage, current) in strings.items()
+        ],
+        ignore_index=True,
+    )
 
 
 def load_all() -> pd.DataFrame:
