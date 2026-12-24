@@ -2,6 +2,8 @@
 
 **Yes.** All three datasets have voltage, current, sunlight and fault labels. The first test also shows the problem this project should solve: a shade detector often stops working when it moves to a new site.
 
+> **Corrected in step 2.** From June 2022 the Réunion sunlight clock runs 4 hours ahead of the inverter clock, so readings were paired with the wrong sunlight. We now leave out that period. All staged faults ended before it. The table below has the corrected scores; the conclusion is the same.
+
 ## What we did
 
 1. Downloaded three public datasets and verified each file.
@@ -15,7 +17,7 @@ Usable daylight minutes for each label:
 
 | Site | Normal | Shade | Open circuit | Degradation | Short circuit |
 | --- | --- | --- | --- | --- | --- |
-| Réunion | 101,992 | 6,877 | 0 | 0 | 0 |
+| Réunion | 59,960 | 6,877 | 0 | 0 | 0 |
 | Cameroon | 962 | 308 | 1,482 | 2,838 | 0 |
 | Plant | 4,766 | 2,838 | 91 | 161 | 89 |
 
@@ -28,10 +30,10 @@ Shade against normal, scored by balanced accuracy. 1.0 is perfect and 0.5 is gue
 | Trained on | Tested on Cameroon | Tested on Plant | Tested on Réunion |
 | --- | --- | --- | --- |
 | Cameroon | **0.98** | 0.50 | 0.51 |
-| Plant | 0.83 | **0.70** | 0.72 |
-| Réunion | 0.63 | 0.51 | **0.84** |
+| Plant | 0.83 | **0.70** | 0.78 |
+| Réunion | 0.86 | 0.52 | **0.90** |
 
-Bold scores come from the same site. Two models fall to about 0.5 on some new sites, which is no better than guessing. The plant model carries over better.
+Bold scores come from the same site. The Cameroon model falls to guessing on both other sites, and the Réunion model does so on the plant. The plant model carries over better.
 
 ## Why the model fails on new sites
 
@@ -41,7 +43,7 @@ Bold scores come from the same site. Two models fall to about 0.5 on some new si
 | --- | --- | --- |
 | Cameroon | 0.84 | 0.02 |
 | Plant | 1.05 | 0.81 |
-| Réunion | 0.83 | 0.95 |
+| Réunion | 0.83 | 0.93 |
 
 In Cameroon a panel was covered by hand and its current almost vanished. At the plant, nearby buildings cast the shade and the current dropped by about a fifth.
 
