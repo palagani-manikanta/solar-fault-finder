@@ -11,7 +11,7 @@ from app.main import app
 from app.models import Analysis, LoginSession
 from conftest import PASSWORD
 
-SAMPLE = Path(__file__).parents[2] / "samples/reunion_shade.csv"
+SAMPLE = Path(__file__).parents[2] / "web/public/example.csv"
 HEALTHY = {"healthy_from": "2022-01-25", "healthy_to": "2022-02-07"}
 
 

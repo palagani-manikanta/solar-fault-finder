@@ -1,4 +1,4 @@
-"""Build the example upload from the Reunion data: a healthy fortnight, then staged shade."""
+"""Build the example upload for the website from the Reunion data: a healthy fortnight, then staged shade."""
 
 import pandas as pd
 
@@ -14,7 +14,7 @@ def main() -> None:
     sample = chosen.resample("15min").mean().dropna()
     sample = sample[sample["irradiance"] > 5].round({"voltage": 1, "current": 2, "irradiance": 0})
     sample.index = sample.index.strftime("%Y-%m-%d %H:%M")
-    sample.to_csv("samples/reunion_shade.csv", index_label="timestamp")
+    sample.to_csv("web/public/example.csv", index_label="timestamp")
     print(len(sample), "rows")
 
 
