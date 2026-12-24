@@ -1,1 +1,39 @@
-# solar-fault-finder
+# Solar fault finder
+
+A tool that reads solar panel measurements and says what is wrong: shade, a wiring fault, wear, or "cannot tell".
+
+Many fault finders are tested on the same solar site they learned from. This project asks a harder question: does a model trained on one site still work on a different one?
+
+## Progress
+
+| Step | Status |
+| --- | --- |
+| 1. Check that public data is good enough | Done, see [step 1](docs/step-1-data-check.md) |
+| 2. Build a model that works across sites | Next |
+| 3. API, database and background jobs | Not started |
+| 4. Website | Not started |
+
+Each working day has a [report](docs/reports/) of what was searched, considered and done.
+
+## Run the data check
+
+You need Python 3.11 or newer and about 1.7 GB of free disk space.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m data_check.download    # fetches the datasets into data/
+python -m data_check.check       # prints the results
+python -m pytest                 # runs the tests
+```
+
+The datasets are too large for GitHub, so `data/` is not committed.
+
+## Data sources
+
+| Site | Source | Licence |
+| --- | --- | --- |
+| Rooftop, La Réunion | [Zenodo 7157425](https://zenodo.org/records/7157425) | CC BY 4.0 |
+| Two test panels, Douala, Cameroon | [Zenodo 19259504](https://zenodo.org/records/19259504) | CC BY 4.0 |
+| 5 kW grid-tied plant | [pv_fault_dataset](https://github.com/clayton-h-costa/pv_fault_dataset), from [Lazzaretti et al., Sensors 2020](https://www.mdpi.com/1424-8220/20/17/4688) | Apache-2.0 |
