@@ -13,6 +13,8 @@ Many fault finders are tested on the same solar site they learned from. This pro
 | 3. API, database and background jobs | Not started |
 | 4. Website | Not started |
 
+Each working day has a [report](docs/reports/) of what was searched, considered and done.
+
 ## Run the data check
 
 You need Python 3.11 or newer and about 1.7 GB of free disk space.
