@@ -10,8 +10,19 @@ Many fault finders are tested on the same solar site they learned from. This pro
 | --- | --- |
 | 1. Check that public data is good enough | Done, see [step 1](docs/step-1-data-check.md) |
 | 2. Build a detector that works across sites | Done, see [step 2](docs/step-2-cross-site-detector.md) |
-| 3. API, database and background jobs | Next |
-| 4. Website | Not started |
+| 3. API, database and background jobs | Done, see [step 3](docs/step-3-api.md) |
+| 4. Website | Next |
+
+## Run the app
+
+You need [Docker](https://docs.docker.com/get-docker/).
+
+```bash
+cp .env.example .env             # then change the password inside
+docker compose up --build
+```
+
+Open <http://localhost:8000/api/docs> and follow [step 3](docs/step-3-api.md#how-to-run-it) with the example file.
 
 ## Run the data check and the detector
 
@@ -25,8 +36,9 @@ python -m data_check.download    # fetches the datasets into data/
 python -m data_check.check       # step 1 results
 python -m fault_model.evaluate   # step 2 results, takes about a minute
 python -m fault_model.train      # saves the final detector
-python -m pytest                 # runs the tests
 ```
+
+The tests need a small database too, see [how to test](docs/step-3-api.md#how-to-test-it).
 
 The datasets are too large for GitHub, so `data/` is not committed.
 
