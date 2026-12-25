@@ -10,6 +10,7 @@ from fault_model.daily import TEMPERATURES, AnalysisError
 MAX_ROWS = 500_000
 MAX_COLUMNS = 200
 MAX_TEMPERATURE_GAPS = 0.05
+MAX_IRRADIANCE = 2000  # W/m2. Even sunlight reflected by clouds stays below this
 COLUMN = re.compile(r"^(voltage|current)(?:_([a-z0-9]{1,20}))?$")
 
 
@@ -42,7 +43,12 @@ def read_readings(content: bytes) -> pd.DataFrame:
         raise AnalysisError("Every voltage column needs a matching current column.")
 
     time = parse_times(raw["timestamp"])
-    shared = {"irradiance": numbers(raw, "irradiance")}
+    irradiance = numbers(raw, "irradiance")
+    impossible = irradiance > MAX_IRRADIANCE
+    if impossible.mean() > 0.01:
+        raise AnalysisError("The column irradiance must be in W/m².")
+    # One wrong spike would otherwise count as the strongest sun of its day.
+    shared = {"irradiance": irradiance.mask(impossible)}
     if temperature := next((name for name in TEMPERATURES if name in raw.columns), None):
         shared[temperature] = numbers(raw, temperature)
         if not shared[temperature].dropna().between(-50, 120).all():
@@ -74,6 +80,7 @@ def parse_times(column: pd.Series) -> pd.Series:
     """Keep the clock time as written, so a day means a local day."""
     text = column.astype("string").str.strip().str.replace(r"(Z|[+-]\d{2}:?\d{2})$", "", regex=True)
     times = pd.to_datetime(text, format="ISO8601", errors="coerce")
+    times = times.where(times.dt.year.between(1980, 2100))  # a lone number would be read as a year
     if times.isna().mean() > 0.01:
         raise AnalysisError("Write timestamps like 2026-03-31 14:05.")
     return times

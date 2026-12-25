@@ -26,6 +26,7 @@ Open <http://localhost:3000>, create an account, add a system and press **Try th
 
 ## Choices we made, and why
 
+- **A drop at the same time every day is pointed out.** That pattern often means shade, so the page suggests when to go and look. It needs at least 5 fault days.
 - **The main finding is the title.** "16 of 31 sunny days look faulty" is what a person wants first. Details come after it.
 - **Symptoms, not causes.** Step 2 showed that the cause cannot be named reliably on a new site. So the page gives the symptom and lists what could cause it.
 - **"Cannot tell" gets its own count.** Hiding uncertain days would make the tool look surer than it is.
@@ -58,6 +59,6 @@ GitHub runs all of these on every change.
 
 ## Limits
 
-- It needs sunlight readings in the file. Many homes have no sensor.
+- It needs sunlight readings in the file. Many homes have no sensor. We tried sunlight from a weather service, but it was [not accurate enough](step-7-sunlight-lookup.md).
 - It runs on your own computer. It is not on the public internet yet.
 - There is no password reset, because that needs an email service.
