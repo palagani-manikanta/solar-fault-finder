@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
@@ -9,8 +11,20 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_db
 from app.routes import auth, systems
+from app.worker import worker_in_api
 
-app = FastAPI(title="Solar fault finder", docs_url="/api/docs", openapi_url="/api/openapi.json")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    if not get_settings().worker_in_api:
+        yield
+        return
+    worker_in_api.start()
+    yield
+    worker_in_api.stop()
+
+
+app = FastAPI(title="Solar fault finder", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.include_router(auth.router)
 app.include_router(systems.router)
 

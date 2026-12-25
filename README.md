@@ -19,6 +19,7 @@ Many fault finders are tested on the same solar site they learned from. This pro
 | 5. Blind test on a fourth site | Done: too many false alarms, see [step 5](docs/step-5-blind-test.md) |
 | 6. Fewer false alarms, and a second blind test | Done: better, but 3 of 6 systems passed, see [step 6](docs/step-6-heat-and-midday.md) |
 | 7. Sunlight from a weather service instead of a sensor | Done: not accurate enough, so left out, see [step 7](docs/step-7-sunlight-lookup.md) |
+| 8. Put the app online | Ready to deploy, see [step 8](docs/step-8-hosting.md) |
 
 ## Run the app
 

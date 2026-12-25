@@ -1,3 +1,4 @@
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -8,6 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
 from app import worker
+from app.config import Settings
 from app.main import app
 from app.models import Analysis, LoginSession
 from conftest import PASSWORD
@@ -194,3 +196,31 @@ def test_deleting_a_system_deletes_its_results(client, factory):
     assert client.delete(f"/api/systems/{system}").status_code == 204
     with factory() as db:
         assert db.scalar(select(Analysis)) is None
+
+
+def test_worker_inside_the_api_judges_an_upload(client):
+    inside = worker.worker_in_api
+    system = add_system(client)
+    waiting = upload(client, system, SAMPLE.read_bytes()).json()["id"]
+    inside.start()
+    try:
+        assert wait_until_finished(client, waiting) == "done"
+        later = upload(client, system, SAMPLE.read_bytes()).json()["id"]
+        assert wait_until_finished(client, later) == "done"
+    finally:
+        inside.stop()
+    assert not inside.thread.is_alive()
+
+
+def wait_until_finished(client: TestClient, analysis: str) -> str:
+    for _ in range(100):
+        status = client.get(f"/api/analyses/{analysis}").json()["status"]
+        if status in ("done", "failed"):
+            return status
+        time.sleep(0.1)
+    return "too slow"
+
+
+@pytest.mark.parametrize("given", ["postgres://a:b@host/db", "postgresql://a:b@host/db", "postgresql+psycopg://a:b@host/db"])
+def test_database_address_gets_the_driver(given):
+    assert Settings(database_url=given).database_url == "postgresql+psycopg://a:b@host/db"
