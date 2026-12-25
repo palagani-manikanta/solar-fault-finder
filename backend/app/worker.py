@@ -56,7 +56,12 @@ def claim_next(db: Session) -> uuid.UUID | None:
 def process(db: Session, job_id: uuid.UUID) -> None:
     job = db.get_one(Analysis, job_id)
     try:
-        verdicts = judge_days(read_readings(job.content or b""), job.healthy_from, job.healthy_to)
+        verdicts = judge_days(
+            read_readings(job.content or b""),
+            job.healthy_from,
+            job.healthy_to,
+            heat_loss_percent=job.heat_loss_percent,
+        )
         if not verdicts:
             raise AnalysisError("The file has no days outside the healthy period.")
         job.days = [DayResult(**asdict(verdict)) for verdict in verdicts]

@@ -114,6 +114,19 @@ def test_upload_is_judged_in_the_background(client, factory):
     assert worker.run_once(factory) is False
 
 
+def test_heat_loss_is_checked_saved_and_used(client, factory):
+    system = add_system(client)
+    assert upload(client, system, b"x", HEALTHY | {"heat_loss_percent": "-0.4"}).status_code == 422
+    assert upload(client, system, b"x", HEALTHY | {"heat_loss_percent": "nan"}).status_code == 422
+    ids = [upload(client, system, SAMPLE.read_bytes(), HEALTHY | extra).json()["id"] for extra in ({}, {"heat_loss_percent": "0.2"})]
+    while worker.run_once(factory):
+        pass
+    default, thin_film = (client.get(f"/api/analyses/{id}").json() for id in ids)
+    assert (default["heat_loss_percent"], thin_film["heat_loss_percent"]) == (0.4, 0.2)
+    assert [day["power_ratio"] for day in default["days"]] != [day["power_ratio"] for day in thin_film["days"]]
+    assert all((day["low_from"] is not None) == (day["verdict"] == "fault") for day in default["days"])
+
+
 def test_bad_file_fails_with_a_clear_reason(client, factory):
     analysis = upload(client, add_system(client), b"timestamp,irradiance\n2026-01-01 10:00,500\n").json()["id"]
     worker.run_once(factory)

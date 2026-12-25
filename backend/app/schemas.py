@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
@@ -35,6 +35,7 @@ class AnalysisOut(Out):
     filename: str
     healthy_from: date
     healthy_to: date
+    heat_loss_percent: float
     status: str
     error: str | None
     created_at: datetime
@@ -50,6 +51,8 @@ class DayOut(Out):
     symptom: str | None
     unit: str | None
     lost_kwh: float
+    low_from: time | None
+    low_to: time | None
 
 
 class AnalysisDetail(AnalysisOut):

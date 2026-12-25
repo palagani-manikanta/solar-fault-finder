@@ -82,7 +82,7 @@ Before putting it on the public internet, it still needs email checks for new ac
 | `panel_temperature` or `air_temperature` | Optional, in °C. Corrects for hot and cold days ([step 6](step-6-heat-and-midday.md)) |
 | `voltage`, `current` | Panel-side volts and amps |
 
-For several strings, use `voltage_1`, `current_1`, `voltage_2`, `current_2` and so on. Readings must be at most one hour apart, and the healthy period needs at least 10 hours of good sun.
+For several strings, use `voltage_1`, `current_1`, `voltage_2`, `current_2` and so on. The optional form field `heat_loss_percent` (0 to 1, normally 0.4) is the power lost per °C from the panel's datasheet. Readings must be at most one hour apart, and the healthy period needs at least 10 hours of good sun.
 
 ## How to run it
 
