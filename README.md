@@ -6,7 +6,7 @@ Many fault finders are tested on the same solar site they learned from. This pro
 
 **What we found so far:** a simple power rule spots large losses, such as shade, on sites it never saw. It cannot name the cause. In a [blind test](docs/step-5-blind-test.md) on a fourth site it also raised too many false alarms, on 7% to 27% of days.
 
-![Results for the example file: 16 of 34 sunny days look faulty](docs/images/results.png)
+![Results for the example file: 16 of 31 sunny days look faulty](docs/images/results.png)
 
 ## Progress
 
@@ -17,6 +17,7 @@ Many fault finders are tested on the same solar site they learned from. This pro
 | 3. API, database and background jobs | Done, see [step 3](docs/step-3-api.md) |
 | 4. Website | Done, see [step 4](docs/step-4-website.md) |
 | 5. Blind test on a fourth site | Done: too many false alarms, see [step 5](docs/step-5-blind-test.md) |
+| 6. Fewer false alarms, and a second blind test | Rules published, not scored yet, see [step 6](docs/step-6-heat-and-midday.md) |
 
 ## Run the app
 
@@ -55,3 +56,5 @@ The datasets are too large for GitHub, so `data/` is not committed.
 | Two test panels, Douala, Cameroon | [Zenodo 19259504](https://zenodo.org/records/19259504) | CC BY 4.0 |
 | 5 kW grid-tied plant | [pv_fault_dataset](https://github.com/clayton-h-costa/pv_fault_dataset), from [Lazzaretti et al., Sensors 2020](https://www.mdpi.com/1424-8220/20/17/4688) | Apache-2.0 |
 | Five test panels, Bilbao, Spain | [Zenodo 18306410](https://zenodo.org/records/18306410) | CC BY 4.0 |
+| Five systems, Bolzano, Italy | [Zenodo 18316996](https://zenodo.org/records/18316996) | CC BY 4.0 |
+| Two-sided panels, INES-CEA, France | [Zenodo 18316614](https://zenodo.org/records/18316614) | CC BY 4.0 |

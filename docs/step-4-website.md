@@ -2,7 +2,7 @@
 
 **The tool now works from start to finish in a browser.** You sign in, add a solar system, upload readings and see a verdict for each day.
 
-![Results for the example file: 16 of 34 sunny days look faulty](images/results.png)
+![Results for the example file: 16 of 31 sunny days look faulty](images/results.png)
 
 ## Try it
 
@@ -26,7 +26,7 @@ Open <http://localhost:3000>, create an account, add a system and press **Try th
 
 ## Choices we made, and why
 
-- **The main finding is the title.** "16 of 34 sunny days look faulty" is what a person wants first. Details come after it.
+- **The main finding is the title.** "16 of 31 sunny days look faulty" is what a person wants first. Details come after it.
 - **Symptoms, not causes.** Step 2 showed that the cause cannot be named reliably on a new site. So the page gives the symptom and lists what could cause it.
 - **"Cannot tell" gets its own count.** Hiding uncertain days would make the tool look surer than it is.
 - **Days without readings stay as gaps** in the chart, so missing data is not mistaken for healthy days.

@@ -21,8 +21,8 @@ OTHER_HEALTHY = [
 ]
 
 
-def judge(readings: pd.DataFrame, healthy: tuple[date, date], detector: PowerDetector) -> pd.DataFrame:
-    verdicts = pd.DataFrame(judge_days(readings, *healthy, detector)).set_index("day")
+def judge(readings: pd.DataFrame, healthy: tuple[date, date], detector: PowerDetector, **rules) -> pd.DataFrame:
+    verdicts = pd.DataFrame(judge_days(readings, *healthy, detector, **rules)).set_index("day")
     shaded = (readings["label"] == "shade").groupby(readings["time"].dt.date).any()
     verdicts["true state"] = ["staged shade" if shaded[day] else "no staged fault" for day in verdicts.index]
     return verdicts
@@ -35,6 +35,18 @@ def flagged(verdicts: pd.DataFrame, limit: float = FAULT_SHARE) -> dict[str, int
     return {"shaded days flagged": int((fault & shaded).sum()), "false alarms": int((fault & ~shaded).sum())}
 
 
+def compare(readings: pd.DataFrame, no_heat: pd.DataFrame, detector: PowerDetector) -> dict[str, dict[str, int]]:
+    versions = {
+        "midday and heat": judge(readings, HEALTHY, detector),
+        "midday only": judge(no_heat, HEALTHY, detector),
+        "first version": judge(no_heat, HEALTHY, detector, midday_only=False),
+    }
+    return {
+        name: {**flagged(verdicts), "cannot tell": int((verdicts["verdict"] == "cannot tell").sum()), "days judged": int(verdicts["low_share"].notna().sum())}
+        for name, verdicts in versions.items()
+    }
+
+
 def main() -> None:
     minutes = load_reunion()
     table = prepare(minutes, load_cameroon(), load_plant(per_string=True))
@@ -42,12 +54,17 @@ def main() -> None:
     readings = minutes.assign(time=pd.to_datetime(minutes["minute"]))
     readings = readings[readings["time"] >= pd.Timestamp(HEALTHY[0])]
 
-    verdicts = judge(readings, HEALTHY, detector)
+    no_heat = readings.drop(columns="panel_temperature")
+    print("Current rules\n" + pd.DataFrame(compare(readings, no_heat, detector)).T.to_string())
+
+    print("\nFirst version of the rules, as described in step 3")
+    readings = no_heat
+    verdicts = judge(readings, HEALTHY, detector, midday_only=False)
     print(pd.crosstab(verdicts["true state"], verdicts["verdict"]).to_string())
     print("\nOther limits for a fault")
     print(pd.DataFrame({limit: flagged(verdicts, limit) for limit in (0.15, 0.2, 0.25, 0.3, 0.4)}).T.to_string())
     print("\nOther healthy periods")
-    others = {str(start): flagged(judge(readings, (start, end), detector)) for start, end in OTHER_HEALTHY}
+    others = {str(start): flagged(judge(readings, (start, end), detector, midday_only=False)) for start, end in OTHER_HEALTHY}
     print(pd.DataFrame(others).T.to_string())
     faults = verdicts[(verdicts["verdict"] == "fault") | (verdicts["true state"] == "staged shade")]
     print("\n" + faults.drop(columns=["unit"]).to_string())

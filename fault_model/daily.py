@@ -17,6 +17,13 @@ MIN_SUN_HOURS = 3  # a day with less sun than this gets no verdict
 MIN_CALIBRATION_HOURS = 10
 FAULT_SHARE = 0.25  # share of the sunny readings that must be clearly low
 HEALTHY_SHARE = 0.10
+MIDDAY_SHARE = 0.5  # of the day's strongest sun; weaker morning and evening sun misleads
+
+# Silicon panels lose about 0.4% of their power for each degree above 25 C, mostly as voltage.
+HEAT_LOSS = 0.004
+# Full sun (1000 W/m2) makes a panel about 30 C warmer than the air.
+WARMTH_PER_SUN = 0.03
+TEMPERATURES = ("panel_temperature", "air_temperature")
 
 REQUIRED = {"time", "unit", "voltage", "current", "irradiance"}
 
@@ -51,13 +58,30 @@ def reading_step(readings: pd.DataFrame) -> pd.Timedelta:
     return max(step, FINEST_STEP)
 
 
+def heat_factor(table: pd.DataFrame) -> pd.Series:
+    """Share of its 25 C voltage that a panel keeps when warm. 1 when no temperature is known."""
+    if "panel_temperature" in table:
+        warmth = table["panel_temperature"]
+    elif "air_temperature" in table:
+        warmth = table["air_temperature"] + WARMTH_PER_SUN * table["irradiance"]
+    else:
+        return pd.Series(1.0, index=table.index)
+    return 1 - HEAT_LOSS * (warmth - 25)
+
+
 def judge_days(
-    readings: pd.DataFrame, healthy_from: date, healthy_to: date, detector: PowerDetector | None = None
+    readings: pd.DataFrame,
+    healthy_from: date,
+    healthy_to: date,
+    detector: PowerDetector | None = None,
+    midday_only: bool = True,
 ) -> list[DayVerdict]:
     """One verdict per day outside the healthy period.
 
     readings has one row per time and unit (a string or a whole inverter), with DC
-    voltage, DC current and irradiance on the panels. Times are local.
+    voltage, DC current and irradiance on the panels. Times are local. An optional
+    panel_temperature or air_temperature in C corrects for hot and cold days.
+    midday_only=False gives the first version of the rules, as tested in step 5.
     """
     missing = REQUIRED - set(readings.columns)
     if missing:
@@ -66,23 +90,29 @@ def judge_days(
     step = reading_step(readings)
     step_hours = step / pd.Timedelta(hours=1)
 
+    measures = ["voltage", "current", "irradiance", *(name for name in TEMPERATURES if name in readings)]
     table = (
         readings.assign(time=readings["time"].dt.floor(step))
-        .groupby(["unit", "time"], as_index=False)[["voltage", "current", "irradiance"]]
+        .groupby(["unit", "time"], as_index=False)[measures]
         .mean()
         .dropna()
     )
     table["day"] = table["time"].dt.date
     all_days = sorted(set(table["day"]))
     units = table["unit"].unique()
+    strongest = table.groupby("day")["irradiance"].transform("max")
+    table["midday"] = (table["irradiance"] >= MIDDAY_SHARE * strongest) | (not midday_only)
     table = table[table["irradiance"] >= MIN_IRRADIANCE]
+    table["heat_factor"] = heat_factor(table)
+    table["cool_voltage"] = table["voltage"] / table["heat_factor"]
     table["current_per_sun"] = table["current"] / table["irradiance"]
 
     in_healthy = table["day"].between(healthy_from, healthy_to)
-    healthy = table[in_healthy].groupby("unit")
-    usual = healthy[["voltage", "current_per_sun"]].median().add_suffix("_usual")
+    in_calibration = in_healthy & table["midday"]
+    healthy = table[in_calibration].groupby("unit")
+    usual = healthy[["cool_voltage", "current_per_sun"]].median().add_suffix("_usual")
     for unit in units:
-        hours = in_healthy[table["unit"] == unit].sum() * step_hours
+        hours = in_calibration[table["unit"] == unit].sum() * step_hours
         if hours < MIN_CALIBRATION_HOURS:
             raise AnalysisError(
                 f"The healthy period has {hours:.0f} hours of good sun for {unit}. "
@@ -92,10 +122,10 @@ def judge_days(
             raise AnalysisError(f"{unit} produced nothing in the healthy period.")
 
     table = table[~in_healthy].join(usual, on="unit")
-    table["voltage_ratio"] = table["voltage"] / table["voltage_usual"]
+    table["voltage_ratio"] = table["cool_voltage"] / table["cool_voltage_usual"]
     table["current_ratio"] = table["current_per_sun"] / table["current_per_sun_usual"]
     table["power_ratio"] = table["voltage_ratio"] * table["current_ratio"]
-    expected = table["voltage_usual"] * table["current_per_sun_usual"] * table["irradiance"]
+    expected = table["cool_voltage_usual"] * table["heat_factor"] * table["current_per_sun_usual"] * table["irradiance"]
     actual = table["voltage"] * table["current"]
     table["lost_kwh"] = (expected - actual).clip(lower=0) * step_hours / 1000
 
@@ -108,7 +138,8 @@ def judge_days(
 
 
 def judge_day(day: date, rows: pd.DataFrame, step_hours: float, detector: PowerDetector) -> DayVerdict:
-    weakest = rows.loc[rows.groupby("time")["power_ratio"].idxmin()]
+    midday = rows[rows["midday"]]
+    weakest = midday.loc[midday.groupby("time")["power_ratio"].idxmin()]
     sun_hours = round(len(weakest) * step_hours, 2)
     if sun_hours < MIN_SUN_HOURS:
         return DayVerdict(day, "too little sun", sun_hours, None, None, None, None, 0.0)

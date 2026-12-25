@@ -25,7 +25,7 @@ test("a new user finds the shaded days in the example", async ({ page }) => {
   await register(page);
   await addSystem(page, "Test roof");
   await page.getByRole("button", { name: "Try the example" }).click();
-  await expect(page.getByRole("heading", { name: "16 of 34 sunny days look faulty" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "16 of 31 sunny days look faulty" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("row", { name: /16 Mar 2022.*Fault.*low voltage/ })).toBeVisible();
 
   const chart = page.getByRole("group", { name: /Bars by day/ });

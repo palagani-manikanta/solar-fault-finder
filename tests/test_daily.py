@@ -76,3 +76,40 @@ def test_loss_does_not_depend_on_how_often_readings_come():
 def test_unusable_files_say_why(table, reason):
     with pytest.raises(AnalysisError, match=reason):
         judge_days(table, *HEALTHY)
+
+
+def hot_day(column):
+    """Three mild days, then a hot one with 20% less voltage from the heat alone."""
+    table = days(4)
+    table[column] = 25.0
+    hot = on(table, "2026-01-04")
+    table.loc[hot, column] = 75.0
+    table.loc[hot, "voltage"] *= 0.8
+    return table
+
+
+def test_heat_is_not_a_fault():
+    [without] = judge_days(hot_day("panel_temperature").drop(columns="panel_temperature"), *HEALTHY)
+    [verdict] = judge_days(hot_day("panel_temperature"), *HEALTHY)
+    assert (without.verdict, verdict.verdict, verdict.power_ratio) == ("fault", "healthy", 1)
+
+
+def test_air_temperature_works_too():
+    [verdict] = judge_days(hot_day("air_temperature"), *HEALTHY)
+    assert verdict.verdict == "healthy"
+
+
+def test_loss_is_compared_with_a_hot_panel():
+    table = hot_day("panel_temperature")
+    table.loc[on(table, "2026-01-04"), "current"] = 0.0
+    [verdict] = judge_days(table, *HEALTHY)
+    assert verdict.lost_kwh == pytest.approx(0.8 * 200 * 5 * 6 / 1000)
+
+
+def test_weak_morning_sun_is_left_out():
+    table = days(4)
+    morning = on(table, "2026-01-04", hours=2)
+    table.loc[morning, ["irradiance", "current"]] = [300.0, 1.0]
+    [verdict] = judge_days(table, *HEALTHY)
+    [first_version] = judge_days(table, *HEALTHY, midday_only=False)
+    assert (verdict.verdict, verdict.sun_hours, first_version.verdict) == ("healthy", 4, "fault")
