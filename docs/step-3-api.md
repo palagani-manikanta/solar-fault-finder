@@ -31,6 +31,8 @@ We tested it on the Réunion roof, where the dates of the staged shade are known
 | 23 days with staged shade | 22 | 1 | 0 | 0 |
 | 108 days without | 2 | 37 | 63 | 6 |
 
+**A later [blind test](step-5-blind-test.md) at another site gave far more false alarms: 7% to 27% of days.**
+
 **Read this as a promising check, not proof.** It is one roof, the only site with enough dated days. The 25% limit was chosen on this same roof, and the result depends on it:
 
 | Limit for a fault | Shaded days flagged, of 23 | False alarms, of 108 |
