@@ -39,18 +39,17 @@ def to_minutes(samples: pd.DataFrame, site: str, unit: str) -> pd.DataFrame:
 
 
 def load_reunion() -> pd.DataFrame:
-    """Rooftop in La Reunion: inverter 1, with staged shading."""
-    parts = []
+    """Rooftop in La Reunion: inverter 1, with staged shading. Also has panel_temperature."""
+    sums, counts = [], []
     for chunk in pd.read_csv(
-        DATA_DIR / "reunion/weather.csv", usecols=["time", "GTI"], chunksize=4_000_000
+        DATA_DIR / "reunion/weather.csv", usecols=["time", "GTI", "TPV"], chunksize=4_000_000
     ):
-        minute = chunk["time"].str[:16]
-        parts.append(chunk["GTI"].groupby(minute).agg(["sum", "count"]))
-        if minute.iloc[-1] > REUNION_LAST_MINUTE:
+        by_minute = chunk[["GTI", "TPV"]].groupby(chunk["time"].str[:16])
+        sums.append(by_minute.sum())
+        counts.append(by_minute.count())
+        if chunk["time"].iloc[-1][:16] > REUNION_LAST_MINUTE:
             break
-    weather = pd.concat(parts)
-    weather = weather.groupby(level=0).sum()
-    irradiance = weather["sum"] / weather["count"]
+    weather = pd.concat(sums).groupby(level=0).sum() / pd.concat(counts).groupby(level=0).sum()
 
     raw = pd.read_csv(
         DATA_DIR / "reunion/inverter_1_with_faults.csv", usecols=["time", "Fault", "Ia", "Va"]
@@ -63,10 +62,12 @@ def load_reunion() -> pd.DataFrame:
             "label": raw["Fault"].map(lambda code: "shade" if code in REUNION_SHADE_CODES else "normal"),
             "voltage": raw["Va"],
             "current": raw["Ia"],
-            "irradiance": minute.map(irradiance),
+            "irradiance": minute.map(weather["GTI"]),
         }
     )
-    return to_minutes(samples, "reunion", "inverter_1")
+    table = to_minutes(samples, "reunion", "inverter_1")
+    table["panel_temperature"] = table["minute"].map(weather["TPV"])
+    return table
 
 
 def load_cameroon() -> pd.DataFrame:
