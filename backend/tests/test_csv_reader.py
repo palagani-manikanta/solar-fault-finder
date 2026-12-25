@@ -45,3 +45,17 @@ def test_time_zone_is_dropped_so_days_stay_local():
 def test_bad_files_say_what_is_wrong(content, reason):
     with pytest.raises(AnalysisError, match=reason):
         read_readings(content)
+
+
+def test_reads_panel_temperature_first():
+    table = read_readings(b"timestamp,voltage,current,irradiance,air_temperature,panel_temperature\n2026-01-01 10:00,200,5,800,20,45\n")
+    assert table["panel_temperature"].tolist() == [45]
+    assert "air_temperature" not in table
+
+
+def test_temperature_with_gaps_or_wrong_unit():
+    start = b"timestamp,voltage,current,irradiance,air_temperature\n2026-01-01 10:00,200,5,800,"
+    with pytest.raises(AnalysisError, match="too many gaps"):
+        read_readings(start + b"20\n2026-01-01 10:15,200,5,800,\n")
+    with pytest.raises(AnalysisError, match="Celsius"):
+        read_readings(start + b"293\n")

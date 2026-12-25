@@ -1,14 +1,15 @@
-"""Read an uploaded CSV into rows of time, unit, voltage, current and irradiance."""
+"""Read an uploaded CSV into rows of time, unit, voltage, current, irradiance and temperature."""
 
 import io
 import re
 
 import pandas as pd
 
-from fault_model.daily import AnalysisError
+from fault_model.daily import TEMPERATURES, AnalysisError
 
 MAX_ROWS = 500_000
 MAX_COLUMNS = 200
+MAX_TEMPERATURE_GAPS = 0.05
 COLUMN = re.compile(r"^(voltage|current)(?:_([a-z0-9]{1,20}))?$")
 
 
@@ -41,7 +42,14 @@ def read_readings(content: bytes) -> pd.DataFrame:
         raise AnalysisError("Every voltage column needs a matching current column.")
 
     time = parse_times(raw["timestamp"])
-    irradiance = numbers(raw, "irradiance")
+    shared = {"irradiance": numbers(raw, "irradiance")}
+    if temperature := next((name for name in TEMPERATURES if name in raw.columns), None):
+        shared[temperature] = numbers(raw, temperature)
+        if not shared[temperature].dropna().between(-50, 120).all():
+            raise AnalysisError(f"The column {temperature} must be in degrees Celsius.")
+        sunny = shared["irradiance"] > 0
+        if shared[temperature][sunny].isna().mean() > MAX_TEMPERATURE_GAPS:
+            raise AnalysisError(f"The column {temperature} has too many gaps. Fill them or remove the column.")
     tables = []
     for unit in units:
         suffix = f"_{unit}" if unit else ""
@@ -52,7 +60,7 @@ def read_readings(content: bytes) -> pd.DataFrame:
                     "unit": f"string {unit}" if unit else "inverter",
                     "voltage": numbers(raw, f"voltage{suffix}"),
                     "current": numbers(raw, f"current{suffix}"),
-                    "irradiance": irradiance,
+                    **shared,
                 }
             )
         )
