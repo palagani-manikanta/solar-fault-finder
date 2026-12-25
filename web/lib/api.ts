@@ -28,6 +28,9 @@ export type Day = {
 
 export type AnalysisDetail = Analysis & { days: Day[] };
 
+const WAKE_TRIES = 5;
+const WAKE_WAIT_MS = 2000;
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -47,10 +50,17 @@ export function errorMessage(body: unknown): string {
 
 export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response;
-  try {
-    response = await fetch(`/api${path}`, options);
-  } catch {
-    throw new ApiError(0, "Cannot reach the server. Check your connection and try again.");
+  // A free host puts the server to sleep, and the first requests can fail while it wakes up.
+  // Only reading is tried again, because sending something twice could save it twice.
+  let triesLeft = options?.method ? 0 : WAKE_TRIES;
+  for (;;) {
+    try {
+      response = await fetch(`/api${path}`, options);
+    } catch {
+      throw new ApiError(0, "Cannot reach the server. Check your connection and try again.");
+    }
+    if (response.status < 500 || triesLeft-- === 0) break;
+    await new Promise((resolve) => setTimeout(resolve, WAKE_WAIT_MS));
   }
   if (!response.ok) throw new ApiError(response.status, errorMessage(await response.json().catch(() => null)));
   return response.status === 204 ? (undefined as T) : response.json();

@@ -18,8 +18,8 @@ from app.models import LoginSession, User
 
 COOKIE = "session"
 hasher = PasswordHasher()
-# Each password check uses 64 MB of memory, so only a few may run at once.
-password_slots = threading.BoundedSemaphore(4)
+# Each password check uses 64 MB of memory, so only two may run at once.
+password_slots = threading.BoundedSemaphore(2)
 # Checked when the email is unknown, so that both cases take the same time.
 UNKNOWN_USER_HASH = hasher.hash(secrets.token_hex(16))
 
