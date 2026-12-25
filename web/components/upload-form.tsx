@@ -55,7 +55,7 @@ export function UploadForm({ systemId }: { systemId: string }) {
           CSV file
           <input name="file" type="file" accept=".csv,text/csv" required />
           <small>
-            Columns: timestamp, irradiance, voltage and current. For several strings, use voltage_1, current_1 and so on.
+            Columns: timestamp, irradiance, voltage and current. For several strings, use voltage_1, current_1 and so on. Add panel_temperature or air_temperature in °C if you have it, for fewer false alarms.
           </small>
         </label>
         <fieldset>

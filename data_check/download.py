@@ -29,6 +29,8 @@ FILES = [
     ),
     ("plant/dataset_elec.mat", PLANT.format(commit=PLANT_COMMIT, name="dataset_elec.mat"), "dd505b437fe2d440a3d866a478575682"),
     ("plant/dataset_amb.mat", PLANT.format(commit=PLANT_COMMIT, name="dataset_amb.mat"), "5042efb546ead575dc3a7de94038401f"),
+    ("italy/EURAC.rar", ZENODO.format(record=18316996, name="EURAC.rar"), "2a943acd9f7c52702cdfdc33cd320a70"),
+    ("france/INES-CEA.rar", ZENODO.format(record=18316614, name="INES-CEA.rar"), "0f357f943fc9ab1fba6b97fe2a14f2d4"),
     ("spain/TECNALIA.rar", ZENODO.format(record=18306410, name="TECNALIA.rar"), "15daed06b32f5debc9f3d81f0afe31d4"),
 ]
 

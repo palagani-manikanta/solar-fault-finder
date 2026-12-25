@@ -26,7 +26,7 @@ def low_readings(name: str) -> pd.DataFrame:
 def main() -> None:
     by_month, by_hour, by_warmth = {}, {}, {}
     for name in UNCHANGED:
-        days = pd.DataFrame(judge_days(load_panel(name), *NOVEMBER))
+        days = pd.DataFrame(judge_days(load_panel(name), *NOVEMBER, midday_only=False))
         by_month[name] = (days["verdict"] == "fault").groupby(pd.to_datetime(days["day"]).dt.to_period("M")).sum()
         readings = low_readings(name)
         by_hour[name] = readings.groupby("hour")["low"].mean().loc[9:18]

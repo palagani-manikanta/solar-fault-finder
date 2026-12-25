@@ -61,7 +61,7 @@ def rated_days(name: str, rating: tuple[float, float]) -> pd.DataFrame:
 
 
 def summary(table: pd.DataFrame, healthy: tuple[date, date]) -> dict[str, float]:
-    verdicts = pd.DataFrame(judge_days(table, *healthy))
+    verdicts = pd.DataFrame(judge_days(table, *healthy, midday_only=False))
     counts = verdicts["verdict"].value_counts()
     judged = len(verdicts) - counts.get("too little sun", 0)
     return {

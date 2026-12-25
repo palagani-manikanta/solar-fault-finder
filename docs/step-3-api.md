@@ -13,6 +13,8 @@
 
 Step 2 judged single minutes. A person wants to know about a day, because one cloud can make any minute look bad.
 
+**[Step 6](step-6-heat-and-midday.md) later changed two things:** only readings with at least half of the day's strongest sun count, and heat is corrected for. The results on this page are from the first version.
+
 | Verdict | Rule, counting only readings in good sun |
 | --- | --- |
 | Healthy | Less than 10% of readings show low power |
@@ -77,6 +79,7 @@ Before putting it on the public internet, it still needs email checks for new ac
 | --- | --- |
 | `timestamp` | Local time, such as `2026-01-31 14:30` |
 | `irradiance` | Sunlight in W/m² |
+| `panel_temperature` or `air_temperature` | Optional, in °C. Corrects for hot and cold days ([step 6](step-6-heat-and-midday.md)) |
 | `voltage`, `current` | Panel-side volts and amps |
 
 For several strings, use `voltage_1`, `current_1`, `voltage_2`, `current_2` and so on. Readings must be at most one hour apart, and the healthy period needs at least 10 hours of good sun.
