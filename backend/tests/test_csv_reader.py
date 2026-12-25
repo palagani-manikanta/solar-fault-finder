@@ -59,3 +59,18 @@ def test_temperature_with_gaps_or_wrong_unit():
         read_readings(start + b"20\n2026-01-01 10:15,200,5,800,\n")
     with pytest.raises(AnalysisError, match="Celsius"):
         read_readings(start + b"293\n")
+
+
+def test_impossible_year_is_dropped():
+    rows = b"".join(b"2026-01-01 10:%02d,200,5,800\n" % minute for minute in range(60)) * 2
+    table = read_readings(b"timestamp,voltage,current,irradiance\n" + rows + b"-5,200,5,800\n")
+    assert len(table) == 120
+
+
+def test_sensor_spike_is_dropped_but_a_wrong_unit_is_refused():
+    start = b"timestamp,voltage,current,irradiance\n"
+    rows = b"".join(b"2026-01-01 10:%02d,200,5,800\n" % minute for minute in range(60)) * 2
+    spike = b"2026-01-01 11:00,200,5,65535\n"
+    assert read_readings(start + rows + spike)["irradiance"].max() == 800
+    with pytest.raises(AnalysisError, match="W/m²"):
+        read_readings(start + spike)
