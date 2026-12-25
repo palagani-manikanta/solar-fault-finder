@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -33,11 +34,16 @@ def test_only_shared_zeros_are_outages():
     assert [len(first) - len(table) for table in kept.values()] == [1, 1]
 
 
-def test_clock_lag_is_found():
-    table = panel()
-    assert clock_lag(table) == 0
-    table["irradiance"] = table["irradiance"].shift(6)
-    assert clock_lag(table.dropna()) == -30
+@pytest.mark.parametrize("late", [0, 30])
+def test_clock_lag_is_found(late):
+    times = pd.date_range("2024-11-01", "2024-11-05", freq="10min")
+
+    def sun(shift):
+        hours = (times.hour + times.minute / 60).to_numpy() - shift / 60
+        return np.clip(np.sin((hours - 7) / 11 * np.pi), 0, None) * (np.abs(hours - 12.5) < 5.5)
+
+    table = pd.DataFrame({"time": times, "current": sun(0), "irradiance": 900 * sun(late)})
+    assert clock_lag(table) == -late
 
 
 def test_load_panel(tmp_path, monkeypatch):
