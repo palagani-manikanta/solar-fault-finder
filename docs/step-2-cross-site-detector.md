@@ -2,6 +2,8 @@
 
 **It can tell that a system is losing power on a site it has never seen. It cannot reliably say why.** On unseen sites it scores 0.82 to 1.00 for shade, where 0.5 is guessing.
 
+> **Later result.** A [blind test on a fourth site](step-5-blind-test.md) found too many false alarms over the seasons. The scores below are still correct for these three sites.
+
 ## The test
 
 We train on two sites and test on the third, then repeat for each site. The model never sees the test site's faults. It does use that site's first healthy readings to learn what "normal" is there, as a real installation would.
