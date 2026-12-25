@@ -14,6 +14,7 @@ Many fault finders are tested on the same solar site they learned from. This pro
 | 2. Build a detector that works across sites | Done, see [step 2](docs/step-2-cross-site-detector.md) |
 | 3. API, database and background jobs | Done, see [step 3](docs/step-3-api.md) |
 | 4. Website | Done, see [step 4](docs/step-4-website.md) |
+| 5. Blind test on a fourth site | Rules published, see [step 5](docs/step-5-blind-test.md) |
 
 ## Run the app
 
@@ -51,3 +52,4 @@ The datasets are too large for GitHub, so `data/` is not committed.
 | Rooftop, La Réunion (also the example file, averaged to 15 minutes) | [Zenodo 7157425](https://zenodo.org/records/7157425) | CC BY 4.0 |
 | Two test panels, Douala, Cameroon | [Zenodo 19259504](https://zenodo.org/records/19259504) | CC BY 4.0 |
 | 5 kW grid-tied plant | [pv_fault_dataset](https://github.com/clayton-h-costa/pv_fault_dataset), from [Lazzaretti et al., Sensors 2020](https://www.mdpi.com/1424-8220/20/17/4688) | Apache-2.0 |
+| Five test panels, Bilbao, Spain | [Zenodo 18306410](https://zenodo.org/records/18306410) | CC BY 4.0 |
