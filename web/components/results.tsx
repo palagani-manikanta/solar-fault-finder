@@ -6,6 +6,7 @@ import {
   headline,
   mainSymptom,
   possibleCauses,
+  repeatedTime,
   VERDICT_ORDER,
   VERDICTS,
 } from "@/lib/days";
@@ -18,6 +19,7 @@ export function Results({ days }: { days: Day[] }) {
   const counts = countVerdicts(days);
   const lost = days.reduce((sum, day) => sum + day.lost_kwh, 0);
   const symptom = mainSymptom(days);
+  const repeated = repeatedTime(days);
 
   return (
     <>
@@ -25,8 +27,15 @@ export function Results({ days }: { days: Day[] }) {
       {counts.fault > 0 && (
         <p className="lead">
           About {formatKwh(lost)} lost on {counts.fault === 1 ? "that day" : "those days"}. The most common symptom is{" "}
-          {describeSymptom(symptom)}, which can come from {possibleCauses(symptom)}. The readings alone cannot say which,
+          {describeSymptom(symptom)}
+          {!repeated && <>, which can come from {possibleCauses(symptom)}</>}. The readings alone cannot say what causes it,
           so have the panels checked.
+        </p>
+      )}
+      {repeated && (
+        <p>
+          <strong>Power usually drops at the same time of day, about {repeated.from} to {repeated.to}.</strong> This often
+          means shade from something nearby, such as a tree, a wall or a chimney. Look at the panels at that time.
         </p>
       )}
       <dl className="counts">

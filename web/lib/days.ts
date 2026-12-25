@@ -48,6 +48,37 @@ export function mainSymptom(days: Day[]): string | null {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
+const MIN_REPEATS = 5;
+const SAME_TIME_MINUTES = 60;
+
+const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const toTime = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(Math.round(minutes) % 60).padStart(2, "0")}`;
+
+function at(sorted: number[], share: number): number {
+  return sorted[Math.round((sorted.length - 1) * share)];
+}
+
+/**
+ * The time of day when power keeps dropping, if there is one. The middle half of the fault days must
+ * start and end within an hour of each other, and the drop must cover at most half of the good sun.
+ */
+export function repeatedTime(days: Day[]): { from: string; to: string } | null {
+  const drops = days.flatMap(({ low_from, low_to, sun_hours }) =>
+    low_from && low_to ? [{ from: toMinutes(low_from), to: toMinutes(low_to), sun: sun_hours * 60 }] : [],
+  );
+  if (drops.length < MIN_REPEATS) return null;
+  const sorted = (values: number[]) => values.sort((a, b) => a - b);
+  const starts = sorted(drops.map((drop) => drop.from));
+  const ends = sorted(drops.map((drop) => drop.to));
+  const together = [starts, ends].every((times) => at(times, 0.75) - at(times, 0.25) <= SAME_TIME_MINUTES);
+  const partOfDay = at(sorted(drops.map((drop) => (drop.to - drop.from) / drop.sun)), 0.5) <= 0.5;
+  return together && partOfDay ? { from: toTime(at(starts, 0.5)), to: toTime(at(ends, 0.5)) } : null;
+}
+
+export const formatPeriod = ({ low_from, low_to }: Day) =>
+  low_from && low_to ? `${low_from.slice(0, 5)}–${low_to.slice(0, 5)}` : "–";
+
 const MAX_SLOTS = 800;
 
 /** One slot per calendar day, so missing days show as gaps. */

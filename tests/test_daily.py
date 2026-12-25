@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, time
 
 import pandas as pd
 import pytest
@@ -113,3 +113,18 @@ def test_weak_morning_sun_is_left_out():
     [verdict] = judge_days(table, *HEALTHY)
     [first_version] = judge_days(table, *HEALTHY, midday_only=False)
     assert (verdict.verdict, verdict.sun_hours, first_version.verdict) == ("healthy", 4, "fault")
+
+
+def test_fault_day_says_when_power_was_low():
+    table = days(4)
+    table.loc[on(table, "2026-01-04", hours=2), "current"] = 0.0
+    [verdict] = judge_days(table, *HEALTHY)
+    assert (verdict.low_from, verdict.low_to) == (time(10, 15), time(11, 30))
+    [healthy] = judge_days(days(4), *HEALTHY)
+    assert (healthy.low_from, healthy.low_to) == (None, None)
+
+
+def test_heat_loss_comes_from_the_datasheet():
+    table = hot_day("panel_temperature")
+    [thin_film] = judge_days(table, *HEALTHY, heat_loss_percent=0.2)
+    assert thin_film.power_ratio == pytest.approx(0.8 / 0.9, abs=0.001)
