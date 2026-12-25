@@ -12,10 +12,12 @@ export function SignIn() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api("/auth/me").then(
-      () => router.replace("/systems"),
-      () => undefined, // Not signed in yet, so stay here.
-    );
+    api("/health") // Wakes a sleeping server and database before the form is sent.
+      .then(() => api("/auth/me"))
+      .then(
+        () => router.replace("/systems"),
+        () => undefined, // Not signed in yet, so stay here.
+      );
   }, [router]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {

@@ -88,6 +88,50 @@ def run_once(factory: sessionmaker[Session]) -> bool:
         return True
 
 
+class WorkerInApi:
+    """Runs jobs in a thread of the API. It works when told to, instead of asking the database all the time."""
+
+    def __init__(self) -> None:
+        self.wake = threading.Event()
+        self.stopping = threading.Event()
+        self.thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        self.stopping.clear()
+        self.thread = threading.Thread(target=self.run, name="worker", daemon=True)
+        self.thread.start()
+
+    def stop(self) -> None:
+        self.stopping.set()
+        self.wake.set()
+        if self.thread:
+            self.thread.join(timeout=5)
+
+    def run(self) -> None:
+        # Once at the start for waiting jobs, and once later for a job that a restart cut off.
+        self.work()
+        if self.wait(timeout=STUCK_AFTER.total_seconds() + 5):
+            self.work()
+        while self.wait():
+            self.work()
+
+    def wait(self, timeout: float | None = None) -> bool:
+        """Wait for an upload or the timeout. False means the API is closing."""
+        self.wake.wait(timeout)
+        self.wake.clear()
+        return not self.stopping.is_set()
+
+    def work(self) -> None:
+        try:
+            while not self.stopping.is_set() and run_once(session_factory()):
+                pass
+        except Exception:
+            log.exception("could not reach the queue")
+
+
+worker_in_api = WorkerInApi()
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     stop = threading.Event()

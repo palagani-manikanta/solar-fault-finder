@@ -11,6 +11,7 @@ from app.db import get_db
 from app.models import Analysis, System, User
 from app.schemas import AnalysisDetail, AnalysisOut, SystemIn, SystemOut
 from app.security import current_user
+from app.worker import worker_in_api
 from fault_model.daily import HEAT_LOSS_PERCENT
 
 router = APIRouter(prefix="/api", tags=["systems"])
@@ -91,6 +92,7 @@ def upload(
     db.add(analysis)
     db.commit()
     db.refresh(analysis)
+    worker_in_api.wake.set()
     return AnalysisOut.model_validate(analysis)
 
 
