@@ -3,7 +3,7 @@
 import json
 from collections import Counter
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, time
 from pathlib import Path
 
 import numpy as np
@@ -20,7 +20,8 @@ HEALTHY_SHARE = 0.10
 MIDDAY_SHARE = 0.5  # of the day's strongest sun; weaker morning and evening sun misleads
 
 # Silicon panels lose about 0.4% of their power for each degree above 25 C, mostly as voltage.
-HEAT_LOSS = 0.004
+# Thin-film panels lose less. The datasheet gives the value for each panel.
+HEAT_LOSS_PERCENT = 0.4
 # Full sun (1000 W/m2) makes a panel about 30 C warmer than the air.
 WARMTH_PER_SUN = 0.03
 TEMPERATURES = ("panel_temperature", "air_temperature")
@@ -42,6 +43,8 @@ class DayVerdict:
     symptom: str | None
     unit: str | None
     lost_kwh: float
+    low_from: time | None = None  # on a fault day, roughly when power was low
+    low_to: time | None = None
 
 
 def load_detector() -> PowerDetector:
@@ -58,7 +61,7 @@ def reading_step(readings: pd.DataFrame) -> pd.Timedelta:
     return max(step, FINEST_STEP)
 
 
-def heat_factor(table: pd.DataFrame) -> pd.Series:
+def heat_factor(table: pd.DataFrame, heat_loss_percent: float = HEAT_LOSS_PERCENT) -> pd.Series:
     """Share of its 25 C voltage that a panel keeps when warm. 1 when no temperature is known."""
     if "panel_temperature" in table:
         warmth = table["panel_temperature"]
@@ -66,7 +69,7 @@ def heat_factor(table: pd.DataFrame) -> pd.Series:
         warmth = table["air_temperature"] + WARMTH_PER_SUN * table["irradiance"]
     else:
         return pd.Series(1.0, index=table.index)
-    return 1 - HEAT_LOSS * (warmth - 25)
+    return 1 - heat_loss_percent / 100 * (warmth - 25)
 
 
 def judge_days(
@@ -75,12 +78,14 @@ def judge_days(
     healthy_to: date,
     detector: PowerDetector | None = None,
     midday_only: bool = True,
+    heat_loss_percent: float = HEAT_LOSS_PERCENT,
 ) -> list[DayVerdict]:
     """One verdict per day outside the healthy period.
 
     readings has one row per time and unit (a string or a whole inverter), with DC
     voltage, DC current and irradiance on the panels. Times are local. An optional
     panel_temperature or air_temperature in C corrects for hot and cold days.
+    heat_loss_percent is the power lost per degree above 25 C, from the datasheet.
     midday_only=False gives the first version of the rules, as tested in step 5.
     """
     missing = REQUIRED - set(readings.columns)
@@ -103,7 +108,7 @@ def judge_days(
     strongest = table.groupby("day")["irradiance"].transform("max")
     table["midday"] = (table["irradiance"] >= MIDDAY_SHARE * strongest) | (not midday_only)
     table = table[table["irradiance"] >= MIN_IRRADIANCE]
-    table["heat_factor"] = heat_factor(table)
+    table["heat_factor"] = heat_factor(table, heat_loss_percent)
     table["cool_voltage"] = table["voltage"] / table["heat_factor"]
     table["current_per_sun"] = table["current"] / table["irradiance"]
 
@@ -154,6 +159,8 @@ def judge_day(day: date, rows: pd.DataFrame, step_hours: float, detector: PowerD
         verdict = "cannot tell"
 
     is_fault = verdict == "fault"
+    # Leaves out the first and last tenth, so one stray cloud does not stretch the period.
+    low_from, low_to = low["time"].quantile([0.1, 0.9], interpolation="nearest").dt.time if is_fault else (None, None)
     seen = Counter(symptom(v, c) for v, c in zip(low["voltage_ratio"], low["current_ratio"]))
     return DayVerdict(
         day=day,
@@ -164,4 +171,6 @@ def judge_day(day: date, rows: pd.DataFrame, step_hours: float, detector: PowerD
         symptom=seen.most_common(1)[0][0] if is_fault else None,
         unit=low["unit"].mode().iloc[0] if is_fault else None,
         lost_kwh=round(float(rows["lost_kwh"].sum()), 3) if is_fault else 0.0,
+        low_from=low_from,
+        low_to=low_to,
     )

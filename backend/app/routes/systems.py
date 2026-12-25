@@ -11,6 +11,7 @@ from app.db import get_db
 from app.models import Analysis, System, User
 from app.schemas import AnalysisDetail, AnalysisOut, SystemIn, SystemOut
 from app.security import current_user
+from fault_model.daily import HEAT_LOSS_PERCENT
 
 router = APIRouter(prefix="/api", tags=["systems"])
 Db = Annotated[Session, Depends(get_db)]
@@ -68,6 +69,7 @@ def upload(
     file: UploadFile,
     healthy_from: Annotated[date, Form()],
     healthy_to: Annotated[date, Form()],
+    heat_loss_percent: Annotated[float, Form(ge=0, le=1)] = HEAT_LOSS_PERCENT,
 ) -> AnalysisOut:
     """Store the file and queue it. The worker judges it in the background."""
     if healthy_to < healthy_from:
@@ -84,6 +86,7 @@ def upload(
         content=content,
         healthy_from=healthy_from,
         healthy_to=healthy_to,
+        heat_loss_percent=heat_loss_percent,
     )
     db.add(analysis)
     db.commit()

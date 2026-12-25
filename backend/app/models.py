@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from sqlalchemy import (
     CheckConstraint,
@@ -12,6 +12,7 @@ from sqlalchemy import (
     LargeBinary,
     String,
     Text,
+    Time,
     UniqueConstraint,
     func,
 )
@@ -79,6 +80,7 @@ class Analysis(Base):
     content: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     healthy_from: Mapped[date] = mapped_column(Date)
     healthy_to: Mapped[date] = mapped_column(Date)
+    heat_loss_percent: Mapped[float] = mapped_column(Float, server_default="0.4")
     status: Mapped[str] = mapped_column(String(10), default="queued")
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str | None] = mapped_column(Text)
@@ -106,3 +108,5 @@ class DayResult(Base):
     symptom: Mapped[str | None] = mapped_column(String(40))
     unit: Mapped[str | None] = mapped_column(String(40))
     lost_kwh: Mapped[float] = mapped_column(Float)
+    low_from: Mapped[time | None] = mapped_column(Time)
+    low_to: Mapped[time | None] = mapped_column(Time)

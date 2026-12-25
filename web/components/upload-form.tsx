@@ -55,7 +55,8 @@ export function UploadForm({ systemId }: { systemId: string }) {
           CSV file
           <input name="file" type="file" accept=".csv,text/csv" required />
           <small>
-            Columns: timestamp, irradiance, voltage and current. For several strings, use voltage_1, current_1 and so on. Add panel_temperature or air_temperature in °C if you have it, for fewer false alarms.
+            Columns: timestamp, irradiance, voltage and current. For several strings, use voltage_1, current_1 and so on.
+            If you have it, add panel_temperature or air_temperature in °C. It gives fewer false alarms.
           </small>
         </label>
         <fieldset>
@@ -68,6 +69,14 @@ export function UploadForm({ systemId }: { systemId: string }) {
             Everything is compared with this period, so pick days you trust. It needs at least 10 hours of good sun.
           </small>
         </fieldset>
+        <label>
+          Power lost for each °C of heat, in %
+          <input name="heat_loss_percent" type="number" min="0" max="1" step="any" defaultValue="0.4" required />
+          <small>
+            The panel&apos;s datasheet lists it as the temperature coefficient of Pmax, for example −0.35%/°C. Enter it without the
+            minus sign. Keep 0.4 if you do not know it. Only used when the file has a temperature.
+          </small>
+        </label>
         {error && <p role="alert" className="error">{error}</p>}
         <div className="buttons">
           <button className="primary" disabled={busy}>Check for faults</button>
