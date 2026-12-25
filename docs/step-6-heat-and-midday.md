@@ -29,10 +29,20 @@ We looked for reasons after scoring, so these are ideas, not proof. `python -m f
 
 ## What we do next
 
-- Let the user enter the heat loss printed on the panel's datasheet.
-- Show at what time of day the power was low, because a loss at the same hour every day points to shade.
+**Use the panel's own heat rating.** The upload form now asks for the heat loss printed on the datasheet. With the ratings listed in the datasets, false alarms change like this:
 
-These six systems are no longer blind. They can help build a fix but cannot prove it.
+| System | Rating, % per °C | With 0.4% for all | With its own rating |
+| --- | --- | --- | --- |
+| First Solar | 0.25 | 7% | 3% |
+| Trina | 0.43 | 8% | 8% |
+| Sunpower | 0.38 | 0.4% | 0.3% |
+| Sanyo | 0.30 | 3% | 3% |
+| Wurth | 0.20 | 16% | 9.5% |
+| France | 0.38 | 0.7% | 0.7% |
+
+A 20% loss is still found on every judged day. **This is not a blind result.** We had already seen these systems, so a new site would be needed to prove it. Wurth is still above 5%.
+
+**Show when the power was low.** Every fault day now shows the time of day. If the same drop comes back at the same time, the website says so and suggests looking for shade. On Trina it reports 13:00 to 14:00 UTC, which is the winter drop described above.
 
 # The rules, as published
 

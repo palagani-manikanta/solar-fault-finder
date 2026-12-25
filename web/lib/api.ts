@@ -22,6 +22,8 @@ export type Day = {
   symptom: string | null;
   unit: string | null;
   lost_kwh: number;
+  low_from: string | null;
+  low_to: string | null;
 };
 
 export type AnalysisDetail = Analysis & { days: Day[] };

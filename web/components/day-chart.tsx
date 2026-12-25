@@ -8,6 +8,7 @@ import { calendarSlots, describeSymptom, formatDay, formatKwh, formatShare, VERD
 const GRID = [1, 0.75, 0.5, 0.25, 0];
 const FAULT_LIMIT = 0.25;
 const MIN_SLOT_PX = 6;
+const LONG_PERIOD = 120; // days that no longer fit on the screen
 
 function describe(day: string, result: Day | null): string {
   if (!result) return `${formatDay(day)}: no readings`;
@@ -39,7 +40,7 @@ export function DayChart({ days }: { days: Day[] }) {
         <p aria-live="polite">
           {selected
             ? describe(selected.day, selected.result)
-            : "Point at a day for details. At 25% or more, the day counts as a fault."}
+            : `Point at a day for details. At 25% or more, the day counts as a fault.${slots.length > LONG_PERIOD ? " Scroll sideways to see later days." : ""}`}
         </p>
       </figcaption>
       <div className="plot">
