@@ -1,4 +1,4 @@
-"""Download the three labelled datasets into data/ and verify each file."""
+"""Download the labelled datasets into data/ and verify each file."""
 
 import hashlib
 import urllib.request
@@ -29,6 +29,7 @@ FILES = [
     ),
     ("plant/dataset_elec.mat", PLANT.format(commit=PLANT_COMMIT, name="dataset_elec.mat"), "dd505b437fe2d440a3d866a478575682"),
     ("plant/dataset_amb.mat", PLANT.format(commit=PLANT_COMMIT, name="dataset_amb.mat"), "5042efb546ead575dc3a7de94038401f"),
+    ("spain/TECNALIA.rar", ZENODO.format(record=18306410, name="TECNALIA.rar"), "15daed06b32f5debc9f3d81f0afe31d4"),
 ]
 
 
