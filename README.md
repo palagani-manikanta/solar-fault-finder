@@ -4,7 +4,7 @@ A tool that reads solar panel measurements and says whether a system is healthy,
 
 Many fault finders are tested on the same solar site they learned from. This project asks a harder question: does a model trained on one site still work on a different one?
 
-**What we found so far:** a simple power rule spots large losses, such as shade, on sites it never saw. It cannot name the cause. In a [blind test](docs/step-5-blind-test.md) on a fourth site it also raised too many false alarms, on 7% to 27% of days.
+**What we found so far:** a simple power rule spots large losses, such as shade, on sites it never saw. It cannot name the cause. In a [blind test](docs/step-5-blind-test.md) on a fourth site it also raised too many false alarms, on 7% to 27% of days. After a fix, a [second blind test](docs/step-6-heat-and-midday.md) on six working systems halved the false alarms, from 12% to 6% of days, and three of the six passed our 5% limit.
 
 ![Results for the example file: 16 of 31 sunny days look faulty](docs/images/results.png)
 
@@ -17,7 +17,7 @@ Many fault finders are tested on the same solar site they learned from. This pro
 | 3. API, database and background jobs | Done, see [step 3](docs/step-3-api.md) |
 | 4. Website | Done, see [step 4](docs/step-4-website.md) |
 | 5. Blind test on a fourth site | Done: too many false alarms, see [step 5](docs/step-5-blind-test.md) |
-| 6. Fewer false alarms, and a second blind test | Rules published, not scored yet, see [step 6](docs/step-6-heat-and-midday.md) |
+| 6. Fewer false alarms, and a second blind test | Done: better, but 3 of 6 systems passed, see [step 6](docs/step-6-heat-and-midday.md) |
 
 ## Run the app
 

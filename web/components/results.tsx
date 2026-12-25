@@ -41,8 +41,9 @@ export function Results({ days }: { days: Day[] }) {
       <DayChart days={days} />
       <DayTable days={days} />
       <p className="muted">
-        Expect some false alarms. On one real roof this method found 22 of 23 days with staged shade, with 2 false alarms
-        in 108 other days. At a second place it flagged 7% to 27% of days, although nothing was known to have changed. Energy lost is an estimate measured before the inverter, counted on fault days only.
+        Expect some false alarms. We tested this method on six working systems it had never seen, and it called 0.4% to 16% of
+        their days a fault, 6% on average. Some of those days may be real shade. Energy lost is an estimate measured before the
+        inverter, counted on fault days only.
       </p>
     </>
   );
