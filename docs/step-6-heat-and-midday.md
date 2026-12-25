@@ -1,6 +1,40 @@
 # Step 6: fewer false alarms, and a second blind test
 
-In [step 5](step-5-blind-test.md) the detector called 7% to 27% of days a fault on panels nobody had changed. This step changes the daily rules and tests them on systems we have never scored. **The rules below were published before any score was calculated.**
+**The new rules did not pass, but they are better.** Three of six working systems passed. Across all six, false alarms fell from 12% of days to 6%. Our limit was 5% for every system.
+
+The rules below were [published](https://github.com/palagani-manikanta/solar-fault-finder/pull/9) before any score was calculated, and have not been changed since. Each system was scored once.
+
+## Result
+
+| System | False alarms, new rules | Old rules | Cannot tell | Finds a 20% loss | Passed? |
+| --- | --- | --- | --- | --- | --- |
+| Sunpower, Italy | 0.4% | 2% | 3% | 100% | Yes |
+| Two-sided panels, France | 0.7% | 16% | 1% | 100% | Yes |
+| Sanyo, Italy | 3% | 10% | 12% | 100% | Yes |
+| First Solar, Italy | 7% | 0.2% | 13% | 99.8% | **No** |
+| Trina, Italy | 8% | 20% | 10% | 100% | **No** |
+| Wurth, Italy | 16% | 22% | 20% | 100% | **No** |
+
+Each number is the average over four healthy periods. A 30% loss was found on every judged day. The data checks passed: the clocks agree, there were no shared outages and no month was left out.
+
+First Solar got **worse** with the new rules.
+
+## Why three systems failed
+
+We looked for reasons after scoring, so these are ideas, not proof. `python -m fault_model.second_blind_test_why` prints the numbers.
+
+- **Trina probably has real shade.** All its fault days except one are in December and January. In December its power drops to about 10% of normal soon after 13:00 UTC and stays there, while Sunpower, at the same address, keeps 95%. The sunlight sensor sees no change. That looks like something blocking the low winter sun. If so, these alarms are right, and our assumption that the system had no problem was wrong. The result still counts as a fail.
+- **First Solar and Wurth are thin-film panels.** The dataset lists a heat loss of 0.25% and 0.2% per degree for them, not our 0.4%. So we corrected too much, and cold winter days looked weak. We had named this risk before scoring.
+- **Several Italian systems also lose power late on December afternoons,** so part of their alarms may be shade as well.
+
+## What we do next
+
+- Let the user enter the heat loss printed on the panel's datasheet.
+- Show at what time of day the power was low, because a loss at the same hour every day points to shade.
+
+These six systems are no longer blind. They can help build a fix but cannot prove it.
+
+# The rules, as published
 
 ## What changed
 
