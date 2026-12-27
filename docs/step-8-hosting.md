@@ -1,6 +1,6 @@
 # Step 8: put the app online
 
-The app can now run on [Railway's free plan](https://docs.railway.com/pricing/free-plan). It needs no payment card and gives $5 of use each month.
+The app is live at <https://web-production-d48972d5.up.railway.app>. It runs on [Railway's free plan](https://docs.railway.com/pricing/free-plan). It needs no payment card and gives $5 of use each month.
 
 ## What had to change
 
@@ -54,7 +54,14 @@ We ran the same three services on our own computer with Railway's limit of 512 M
 - a new user can sign up after the API and database were stopped and started again;
 - a file of nearly 10 MB, the largest allowed, is judged without running out of memory.
 
-We have not yet run it on Railway itself.
+Then, on 27 December 2026, we tested the live site in a browser with one new account:
+
+- signing up, signing out and signing in again work, and a wrong password is refused;
+- the example gives the same answer as on our own computer, "16 of 31 sunny days look faulty", in about 4 seconds;
+- an uploaded file is judged, and a file without voltage and current says what is missing;
+- deleting a system works.
+
+We have not yet tested how long the live site takes to wake up after a quiet spell.
 
 ## Good to know
 
